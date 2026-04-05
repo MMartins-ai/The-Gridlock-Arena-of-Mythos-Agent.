@@ -5,6 +5,16 @@
 **Status**: Draft  
 **Input**: User description: "$ARGUMENTS"
 
+> **Constitution Cross-Cutting Requirements** (apply to EVERY feature in this project):
+> - **Principle I — TDD**: Every endpoint/service MUST have failing tests written before
+>   implementation begins. Include test tasks first in every user story.
+> - **Principle II — JWT**: Every new endpoint MUST apply the shared JWT auth dependency.
+>   Explicitly list any route intended to be public and justify it.
+> - **Principle III — Performance**: Every endpoint MUST respond in < 200ms (p95). Include
+>   a timing assertion in acceptance scenarios and integration tests.
+>
+> These requirements need not be repeated per story; they are assumed and verified at PR time.
+
 ## User Scenarios & Testing *(mandatory)*
 
 <!--

@@ -31,7 +31,18 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- [ ] **Principle I — TDD**: Failing tests exist for all planned endpoints/services before
+  implementation tasks are opened. Red phase confirmed.
+- [ ] **Principle II — JWT Security**: A shared JWT auth dependency is planned and will be
+  applied to every router. Public-only routes (`/auth/login`, `/auth/register`, `/health`)
+  are explicitly listed and justified.
+- [ ] **Principle III — Sub-200ms**: Performance targets are captured in the Technical Context
+  section. Integration test timing assertions are included in the task list.
+- [ ] **Principle IV — API-First**: Pydantic v2 request/response schemas are defined in
+  contracts/ before implementation tasks begin.
+- [ ] **Principle V — Simplicity**: The layered structure (`routers → services → repositories
+  → models`) is reflected in the Project Structure. No extra layers without justification
+  in the Complexity Tracking table.
 
 ## Project Structure
 

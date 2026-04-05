@@ -1,50 +1,141 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+SYNC IMPACT REPORT
+====================
+Version change: [TEMPLATE] → 1.0.0
+Modified principles: N/A — initial ratification from blank template
+
+Added sections:
+  - Core Principles I–V (TDD, JWT Security, Performance, API-First, Clean Architecture)
+  - Technology Stack
+  - Development Workflow
+  - Governance
+
+Removed sections: None
+
+Templates updated:
+  ✅ .specify/templates/plan-template.md — Constitution Check gates derived from Principles I–V
+  ✅ .specify/templates/tasks-template.md — Test tasks changed from OPTIONAL to MANDATORY (Principle I)
+  ✅ .specify/templates/spec-template.md — Mandatory cross-cutting requirements note added
+
+Follow-up TODOs: None — all placeholders resolved.
+====================
+-->
+
+# Gridlock Arena of Mythos API Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Test-First / TDD (NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Tests MUST be written before any implementation code. The Red-Green-Refactor cycle is
+strictly enforced for every endpoint and every service method. No implementation task
+may begin until a failing test for the target behaviour exists and has been reviewed.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+- Every endpoint MUST have at minimum one unit test and one integration test.
+- Tests MUST be confirmed failing (Red) before implementation begins.
+- The Refactor phase MUST NOT introduce new behaviour without a corresponding new test.
+- TDD applies to all layers: router, service, repository, and model.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+**Rationale**: Untested endpoints are production risks. Writing tests first forces
+explicit contract design before implementation and catches regressions early.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. JWT Security on All Endpoints
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Every API endpoint MUST be protected by JWT Bearer token authentication. The only
+permitted public routes are `/auth/login`, `/auth/register`, and `/health`.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- Token validation MUST occur via a shared FastAPI dependency injected at the router level.
+- Expired, malformed, or missing tokens MUST return HTTP 401 immediately.
+- Token secrets MUST be loaded exclusively from environment variables — hard-coded
+  secrets are a blocking defect.
+- JWT payload MUST include `sub` (user id), `exp` (expiration), and `iat` (issued at)
+  claims at minimum.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+**Rationale**: A single unprotected endpoint is a full breach vector. Centralised
+dependency injection ensures no endpoint can accidentally skip authentication.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### III. Sub-200ms Response Time
+
+The API MUST respond to every endpoint in under 200ms at the p95 percentile under
+expected load conditions.
+
+- Database queries MUST use indexed lookups; full table scans are prohibited in hot paths.
+- Response time assertions MUST be included in integration tests.
+- Any endpoint exceeding 200ms under test conditions is a blocking defect and MUST NOT
+  be merged.
+- Async handlers (`async def`) MUST be used throughout to avoid blocking the event loop.
+
+**Rationale**: User experience degrades sharply above 200ms. This is a hard SLA, not
+a guideline.
+
+### IV. API-First Design
+
+Request/response schemas (contracts) MUST be defined and documented before
+implementation begins for any endpoint.
+
+- All request and response bodies MUST be declared as Pydantic v2 models.
+- OpenAPI documentation (auto-generated by FastAPI at `/docs`) MUST remain accurate
+  and reflect the live contract at all times.
+- Breaking contract changes (field removal, type change, status code change) MUST
+  increment the API major version and be communicated explicitly.
+
+**Rationale**: A defined contract enables parallel work and prevents silent breaking
+changes from reaching consumers.
+
+### V. Simplicity and Clean Architecture
+
+Complexity MUST be justified by a specific, current requirement. Speculation and
+pre-optimisation are prohibited.
+
+- Layered structure MUST be followed: `routers → services → repositories → models`.
+- Cross-layer imports are permitted only downward; a service MUST NOT import a router.
+- YAGNI strictly applied: features not required by a current user story MUST NOT be
+  implemented.
+- Each module MUST have a single, stated responsibility.
+
+**Rationale**: Over-engineered codebases become unmaintainable. Enforcing layering
+and YAGNI keeps the codebase navigable as it scales.
+
+## Technology Stack
+
+- **Language/Runtime**: Python 3.12
+- **Framework**: FastAPI (latest stable)
+- **Database**: MySQL 8.0, containerised via Docker Compose
+- **ORM**: SQLAlchemy 2.x (async engine) with Alembic for schema migrations
+- **Authentication**: JWT via `python-jose[cryptography]` or `PyJWT`; Bearer scheme
+- **Testing**: pytest, pytest-asyncio, httpx (async test client), pytest-cov
+- **Containerisation**: Docker Compose (`docker-compose.yml` at repository root)
+- **Environment Config**: `pydantic-settings`; all secrets loaded from `.env`
+  (`.env` MUST NOT be committed to version control)
+- **Linting/Formatting**: ruff + black
+
+## Development Workflow
+
+1. **Contract definition** — Define Pydantic schemas and OpenAPI expectations first.
+2. **Write failing tests** (TDD Red) — Unit + integration tests for the target endpoint.
+   Confirm tests fail before proceeding.
+3. **Implement minimum code** to make tests pass (TDD Green).
+4. **Refactor** without changing behaviour; all tests MUST remain green.
+5. **Security gate** — Verify JWT dependency is applied; run auth integration tests.
+6. **Performance gate** — Run timing assertions in integration suite; p95 MUST be
+   < 200ms.
+7. **PR review** — PR MUST reference the user story, include test coverage evidence,
+   and pass the Constitution Check before merge.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes all other development practices and conventions for this
+project. Any amendment requires:
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+1. A written justification referencing a concrete, current requirement.
+2. A version increment following semantic versioning rules:
+   - **MAJOR**: Removal or redefinition of a Core Principle.
+   - **MINOR**: Addition of a new principle or section with material new guidance.
+   - **PATCH**: Wording clarifications, typo fixes, non-semantic refinements.
+3. Propagation review: all `.specify/templates/*.md` files MUST be checked for
+   alignment and updated if affected.
+
+All PRs MUST include a Constitution Check confirming compliance with Principles I–V
+before merge approval. Non-compliance is a blocking defect.
+
+**Version**: 1.0.0 | **Ratified**: 2026-04-05 | **Last Amended**: 2026-04-05
