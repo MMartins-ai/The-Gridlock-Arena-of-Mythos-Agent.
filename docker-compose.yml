@@ -1,0 +1,32 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: gridlock_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-rootpass}"
+      MYSQL_DATABASE: gridlock_db
+      MYSQL_USER: gridlock
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD:-gridlockpass}"
+    ports:
+      - "3306:3306"
+    volumes:
+      - gridlock_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  adminer:
+    image: adminer:latest
+    container_name: gridlock_adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  gridlock_mysql_data:
